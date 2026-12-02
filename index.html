@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文献缺口分析工具 · 试用原型</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--border:#e3e6ea;--text:#1f2733;--muted:#6b7684;--accent:#2563eb;--danger:#dc2626;--ok:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:var(--card);border-bottom:1px solid var(--border);padding:10px 20px;position:sticky;top:0;z-index:10}
+.brand{font-size:17px;font-weight:700}
+.brand .sub{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+.badge{background:#fef3c7;color:#b45309;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px}
+nav button{border:1px solid var(--border);background:var(--card);color:var(--muted);padding:6px 16px;margin-left:6px;border-radius:6px;cursor:pointer;font-size:14px}
+nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:16px 20px 60px}
+.tab{display:none}.tab.active{display:block}
+.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+.hint{color:var(--muted);font-size:12px;margin-top:6px}
+code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:12px}
+.stats{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 16px;font-size:13px}
+.stat b{font-size:18px;color:var(--accent);margin-right:4px}
+.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.import-grid details.card{margin-bottom:14px}
+summary{cursor:pointer;font-weight:600;padding:2px 0}
+details[open] summary{margin-bottom:10px}
+textarea,input[type=text],input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font:inherit;background:#fbfcfd}
+textarea:focus,input:focus{outline:2px solid #bfd3f5;border-color:var(--accent)}
+.row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.lbl{display:block;margin:10px 0 4px;font-weight:600;font-size:13px}
+.check{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.btn{border:1px solid var(--border);background:var(--card);color:var(--text);padding:7px 16px;border-radius:6px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#1d4ed8;color:#fff}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.small{padding:3px 10px;font-size:12px}
+.btn.danger{border-color:#f3c1c1;color:var(--danger)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td.title{max-width:340px}
+td.title .meta{color:var(--muted);font-size:12px}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px}
+.tag.zh{background:#fde8e8;color:#b91c1c}.tag.en{background:#e0ecfe;color:#1d4ed8}
+.tag.ok{background:#e5f6ec;color:var(--ok)}.tag.no{background:#f3f4f6;color:var(--muted)}
+.tag.key{background:#fef3c7;color:#b45309}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2733;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:99;max-width:80%}
+#toast.err{background:var(--danger)}
+#toast.warn{background:#b45309}
+.spinner{width:18px;height:18px;border:3px solid #dbe3ec;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage{display:flex;align-items:center;margin:6px 0;font-size:13px;color:var(--muted)}
+.stage.done{color:var(--ok)}.stage.run{color:var(--accent);font-weight:600}.stage.err{color:var(--danger)}
+.stage .ic{width:16px;text-align:center;margin-right:8px}
+.mini{font-size:12px;color:var(--muted)}
+.report h1{font-size:20px;border-bottom:2px solid var(--border);padding-bottom:8px}
+.report h2{font-size:16px;margin-top:22px;border-left:4px solid var(--accent);padding-left:8px}
+.report h3{font-size:14px;margin-top:14px}
+.report ul{padding-left:22px}.report li{margin:4px 0}
+.report blockquote{border-left:3px solid var(--border);margin:8px 0;padding:2px 12px;color:var(--muted)}
+.report hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.report a{color:var(--accent);text-decoration:none}
+.speed{background:#e8effd;border:1px solid #bfd3f5;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.speed h3{margin:0 0 6px;font-size:14px;color:#1d4ed8}
+.speed .row{margin-top:6px}
+.gapbox{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:10px 0}
+.gapbox .t{font-weight:600}
+.gapbox details{margin-top:6px;font-size:13px}
+.gapbox details summary{cursor:pointer;color:var(--accent);font-weight:400;font-size:13px}
+.ev{background:#f6f8fa;border-radius:6px;padding:8px 10px;margin:6px 0;font-size:12.5px}
+.ev .src{color:var(--muted)}
+.chat-msg{margin:10px 0;padding:10px 12px;border-radius:8px;max-width:92%}
+.chat-msg.user{background:#e8effd;margin-left:auto}
+.chat-msg.assistant{background:#f3f5f8}
+.chat-msg .who{font-size:11px;color:var(--muted);margin-bottom:4px}
+#searchResults .item{border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:8px}
+#searchResults .item .t{font-weight:600}
+#searchResults .item .meta{color:var(--muted);font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal .box{background:#fff;border-radius:12px;max-width:520px;width:92%;padding:22px;max-height:80vh;overflow:auto}
+.guide-step{display:none}.guide-step.active{display:block}
+.guide-dots{display:flex;gap:6px;margin-bottom:12px}
+.guide-dots i{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.guide-dots i.on{background:var(--accent)}
+.qmark{display:inline-block;width:15px;height:15px;border-radius:50%;background:#e3e6ea;color:var(--muted);font-size:11px;line-height:15px;text-align:center;cursor:help;margin-left:3px}
+#dropZone{border:2px dashed var(--border);border-radius:8px;padding:18px 14px;text-align:center;cursor:pointer;background:#fbfcfd;transition:border-color .15s,background .15s}
+#dropZone:hover,#dropZone.over{border-color:var(--accent);background:#eef4ff}
+#dropZone .big{font-size:15px;font-weight:600}
+#dropZone input[type=file]{display:none}
+.missing{border-color:var(--danger)!important;outline:2px solid #f6c9c9}
+.emptybox{border:2px dashed var(--border);border-radius:10px;padding:26px;text-align:center;color:var(--muted)}
+.emptybox .btn{margin:8px 4px 0}
+@media (max-width:800px){.import-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">📚 文献缺口分析工具 <span class="badge">试用原型 v1.1</span><span class="sub">研究缺口 → 候选选题（数据仅保存在当前页面，刷新即清空）</span></div>
+  <nav id="tabs">
+    <button data-tab="library" class="active">文献库</button>
+    <button data-tab="analyze">分析报告</button>
+    <button data-tab="settings">设置</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============ 文献库 ============ -->
+<section id="tab-library" class="tab active">
+  <div class="stats" id="stats"></div>
+
+  <div class="import-grid">
+    <details class="card" open>
+      <summary>📄 上传文件 <span class="qmark" title="PDF / BibTeX / RIS 等均可选择；试用模式仅列出文件名，不解析正文">?</span></summary>
+      <div id="dropZone">
+        <input type="file" id="fileInput" multiple accept=".pdf,.bib,.ris,.txt,.docx">
+        <div class="big">📂 点击选择文件，或将多个文件拖到这里</div>
+        <div class="hint">支持 PDF / BibTeX / RIS / TXT / DOCX：一次可多选（按住 Ctrl 逐个点选，或 Ctrl+A 全选），也可直接拖入多个文件。</div>
+      </div>
+      <div class="hint">试用模式：只显示文件清单，不解析正文。文件名含「损坏」或「加密」的文件会模拟解析失败。</div>
+      <div class="hint" id="fileHint"></div>
+    </details>
+
+    <details class="card">
+      <summary>🔗 粘贴 DOI / 标题 <span class="qmark" title="DOI 是论文的唯一标识符（形如 10.xxxx/xxxx）；每行一个">?</span></summary>
+      <textarea id="doiText" rows="3" placeholder="10.1038/nature14539&#10;Attention Is All You Need"></textarea>
+      <button class="btn" id="doiBtn">导入</button>
+      <div class="hint" id="doiHint"></div>
+    </details>
+
+    <details class="card">
+      <summary>🔍 在线检索（演示数据源：OpenAlex / arXiv）</summary>
+      <div class="row">
+        <input type="text" id="searchInput" placeholder="关键词，如 检索增强生成">
+        <button class="btn" id="searchBtn">搜索</button>
+      </div>
+      <div id="searchResults"></div>
+    </details>
+
+    <details class="card">
+      <summary>📚 导入 BibTeX / RIS <span class="qmark" title="Zotero、EndNote、NoteExpress 的导出格式；粘贴后自动识别">?</span></summary>
+      <textarea id="refsText" rows="4" placeholder="@article{...} 或 TY  - JOUR 开头的记录"></textarea>
+      <button class="btn" id="refsBtn">导入</button>
+      <div class="hint" id="refsHint"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="row between">
+      <h3>文献列表</h3>
+      <div class="row">
+        <input type="text" id="filterInput" placeholder="筛选标题…" style="width:180px">
+        <button class="btn ghost" id="enrichBtn" title="对缺失摘要的文献，按 DOI/标题从元数据源补全（演示）">补齐缺失摘要</button>
+      </div>
+    </div>
+    <table id="papersTable">
+      <thead><tr><th>编号</th><th>标题</th><th>年份</th><th>语言</th><th>摘要</th><th>重点 <span class="qmark" title="重点文献在分析时纳入全文精读；其余文献只用摘要">?</span></th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <details class="card" style="border-style:dashed">
+    <summary>🧪 试用辅助：一键注入场景（正式产品不含此面板）</summary>
+    <div class="hint">用于试用脚本中的任务，快速构造各种状态：</div>
+    <div class="row">
+      <button class="btn primary" id="demoSample">加载示例库（9 篇中英文）</button>
+      <button class="btn" id="demoFew">场景：文献不足（3 篇）</button>
+      <button class="btn" id="demoMany">场景：超过 100 篇（120 篇）</button>
+      <button class="btn" id="demoSourceDown">场景：元数据源不可用</button>
+      <button class="btn" id="demoPort">场景：端口被占用提示</button>
+    </div>
+  </details>
+</section>
+
+<!-- ============ 分析报告 ============ -->
+<section id="tab-analyze" class="tab">
+  <div class="card">
+    <h3>分析设置</h3>
+    <label class="lbl">我的研究方向 / 兴趣（可选，用于选题匹配）</label>
+    <textarea id="ctxInput" rows="2" placeholder="例：熟悉大模型应用，可用公开数据集，希望 1 年内完成一篇论文…"></textarea>
+    <label class="lbl">可用资源 / 时间约束（可选）</label>
+    <input type="text" id="resInput" placeholder="例：实验室有 2 张 GPU；每天可投入 3 小时">
+    <div class="row" style="gap:12px;align-items:center">
+      <label class="check"><input type="checkbox" id="keyOnly"> 仅分析重点文献</label>
+      <button class="btn primary" id="analyzeBtn">开始分析</button>
+      <button class="btn ghost" id="reportsBtn">历史报告</button>
+    </div>
+    <div class="hint" id="analyzeHint">分析分四阶段：领域地图 → 缺口识别 → 证据链校验 → 选题生成（试用模式约 6–8 秒完成）。</div>
+  </div>
+
+  <div id="analyzeProgress" class="card hidden">
+    <h3 id="stageTitle">分析中…</h3>
+    <div id="stageList"></div>
+    <div class="row">
+      <button class="btn small" id="simTimeout">模拟：AI 响应超时</button>
+      <button class="btn small" id="simOffline">模拟：断网中断</button>
+    </div>
+    <div class="hint" id="stageHint"></div>
+  </div>
+
+  <div id="reportWrap" class="hidden">
+    <div class="card">
+      <div class="row between">
+        <h3 id="reportTitle">研究缺口分析报告</h3>
+        <div class="row">
+          <button class="btn" id="exportBtn">导出 Markdown</button>
+        </div>
+      </div>
+      <div id="reportBody" class="report"></div>
+    </div>
+    <div class="card">
+      <h3>追问（对任一缺口/选题继续提问，回答带文献依据）</h3>
+      <div class="hint">追问将调用云端 AI，按量计费（约 ¥0.1–0.5/次）。上下文仅保留最近 8 轮。</div>
+      <div id="chatBox"></div>
+      <div class="row">
+        <input type="text" id="chatInput" placeholder="例：选题 2 与缺口 4 的对应关系是什么？别人做到什么程度了？">
+        <button class="btn primary" id="chatSend">发送</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 设置 ============ -->
+<section id="tab-settings" class="tab">
+  <div class="card" style="max-width:560px">
+    <h3>云端 AI 设置（OpenAI 兼容接口）</h3>
+    <p class="hint">任何 OpenAI 兼容服务均可。密钥仅保存在本机，请勿外传 <code>data/settings.json</code>。直接注册：
+      <a href="https://platform.deepseek.com" target="_blank" rel="noopener">DeepSeek</a> ·
+      <a href="https://bailian.console.aliyun.com" target="_blank" rel="noopener">通义千问</a> ·
+      <a href="https://platform.openai.com" target="_blank" rel="noopener">OpenAI</a>
+    </p>
+    <label class="lbl">接口地址（Base URL） <span class="qmark" title="服务商提供的接口根地址，如 https://api.deepseek.com">?</span></label>
+    <input type="text" id="setBase" placeholder="https://api.deepseek.com">
+    <label class="lbl">API 密钥 <span class="qmark" title="服务商后台创建的密钥（sk- 开头）；仅保存在本机">?</span></label>
+    <input type="password" id="setKey" placeholder="sk-…（试用时可输入任意字符；输入含 wrong 的密钥可演示「密钥无效」）">
+    <label class="lbl">模型名称 <span class="qmark" title="服务商提供的模型标识，如 deepseek-chat">?</span></label>
+    <input type="text" id="setModel" placeholder="deepseek-chat">
+    <div class="row">
+      <button class="btn primary" id="setSave">保存</button>
+      <button class="btn ghost" id="setTest">测试连接</button>
+    </div>
+    <div class="hint" id="setHint"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+    <p class="hint">🔒 隐私声明：文献库与报告全部保存在本机；仅分析时把文献摘要/全文文本发送给所选云端 AI 服务。分析费用按量计付（单次约 ¥1–10，视模型与文献量）。本工具仅辅助选题，最终学术判断由你负责。</p>
+  </div>
+</section>
+</main>
+
+<div id="toast" class="hidden"></div>
+
+<!-- 新手引导 -->
+<div id="guide" class="modal hidden">
+  <div class="box">
+    <div class="guide-dots"><i class="on"></i><i></i><i></i></div>
+    <div class="guide-step active">
+      <h3>① 导入文献</h3>
+      <p>把你手头的一批文献（PDF / DOI / BibTeX / 在线检索）放进「文献库」。<br><span class="mini">没有现成文献？直接点「加载示例库」体验。</span></p>
+    </div>
+    <div class="guide-step">
+      <h3>② 配置云端 AI（一次）</h3>
+      <p>在「设置」页填写一个 OpenAI 兼容服务的接口地址、密钥与模型名，点「测试连接」验证。<br><span class="mini">按量付费，单次分析约 ¥1–10，密钥只存在你自己的电脑上。</span></p>
+    </div>
+    <div class="guide-step">
+      <h3>③ 一键分析，5 分钟出报告</h3>
+      <p>回到「分析报告」页点「开始分析」：得到领域地图、研究缺口、候选选题，每条结论都带文献证据，可追问、可导出。</p>
+    </div>
+    <div class="row between">
+      <button class="btn ghost" id="guidePrev">上一步</button>
+      <div>
+        <button class="btn ghost" id="guideSkip">跳过</button>
+        <button class="btn primary" id="guideNext">下一步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 历史报告弹窗 -->
+<div id="reportsModal" class="modal hidden">
+  <div class="box">
+    <h3>历史报告</h3>
+    <div id="reportsList"></div>
+    <div class="row"><button class="btn" id="reportsClose">关闭</button></div>
+  </div>
+</div>
+
+<script>
+/* ================= 基础 ================= */
+const $=s=>document.querySelector(s);
+let papers=[], reports=[], chat=[], currentReport=null, analyzing=false, timers=[], chatRounds=0, offlineFlag=false;
+let settings=JSON.parse(localStorage.getItem('litgapSettings')||'{"base":"","key":"","model":""}');
+let mockResolveIdx=0;
+
+function toast(msg,type){const t=$('#toast');t.textContent=msg;t.className=type==='err'?'err':(type==='warn'?'warn':'');t.classList.remove('hidden');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add('hidden'),4000)}
+function hint(id,msg,err){const el=document.getElementById(id);if(!el)return;el.textContent=msg||'';el.style.color=err?'var(--danger)':''}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function confirm_(m){return window.confirm(m)}
+
+/* ================= 标签切换 ================= */
+function switchTab(name){
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id==='tab-'+name));
+  if(name==='library')renderAll();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+/* ================= 演示数据 ================= */
+const SAMPLES=[
+ {t:'Attention Is All You Need',y:'2017',v:'NeurIPS',lang:'en',abs:'提出 Transformer 架构，完全基于注意力机制替代循环与卷积结构，在机器翻译任务上取得当时最优结果，并大幅提升并行训练效率。',d:'10.48550/arXiv.1706.03762',key:0},
+ {t:'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding',y:'2019',v:'NAACL',lang:'en',abs:'提出双向 Transformer 预训练模型 BERT，通过掩码语言模型与下一句预测任务预训练，在 11 项自然语言理解任务上刷新纪录。',d:'10.18653/v1/N19-1423',key:0},
+ {t:'Language Models are Few-Shot Learners（GPT-3）',y:'2020',v:'NeurIPS',lang:'en',abs:'1750 亿参数语言模型 GPT-3，在零样本与少样本设定下即可完成翻译、问答等任务，展示规模化的涌现能力，同时记录其幻觉与偏见问题。',d:'10.48550/arXiv.2005.14165',key:1},
+ {t:'LoRA: Low-Rank Adaptation of Large Language Models',y:'2021',v:'ICLR',lang:'en',abs:'提出低秩适配方法 LoRA，冻结预训练权重、只训练注入的低秩矩阵，使大模型下游微调的显存与成本大幅下降。',d:'10.48550/arXiv.2106.09685',key:0},
+ {t:'Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks',y:'2020',v:'NeurIPS',lang:'en',abs:'提出 RAG 框架，将参数化记忆（预训练模型）与非参数化记忆（稠密检索器）结合，在开放域问答等知识密集任务上显著优于纯生成模型。',d:'10.48550/arXiv.2005.11401',key:1},
+ {t:'Chain-of-Thought Prompting Elicits Reasoning in Large Language Models',y:'2022',v:'NeurIPS',lang:'en',abs:'发现提示模型逐步推理（思维链）可大幅提升算术、常识与符号推理能力，为推理能力激发提供简单有效的方法。',d:'10.48550/arXiv.2201.11903',key:0},
+ {t:'大语言模型综述：从预训练到推理',y:'2024',v:'中文信息学报',lang:'zh',abs:'系统梳理大语言模型的发展脉络，涵盖架构、预训练、对齐与推理技术，并讨论幻觉、评估与安全等开放问题。',d:'',key:0},
+ {t:'检索增强生成技术研究综述',y:'2023',v:'计算机学报',lang:'zh',abs:'综述 RAG 的检索器、生成器与融合策略三条技术线，指出检索质量、时延与领域适配是主要瓶颈，中文场景研究相对不足。',d:'',key:0},
+ {t:'大语言模型幻觉问题研究进展',y:'2024',v:'软件学报',lang:'zh',abs:'从幻觉分类、成因与缓解三个层面综述现有工作，指出现有缓解方法多为缓解而非根除，缺乏统一的评测基准。',d:'',key:0},
+];
+const SEARCH_POOL=[
+ {t:'检索增强生成在医学问答中的应用研究',y:'2024',v:'演示期刊·医学信息学',abs:'构建医学领域 RAG 问答系统，发现检索语料质量是回答可信度的关键瓶颈。',lang:'zh'},
+ {t:'Improving Retrieval Quality for RAG with Query Rewriting',y:'2024',v:'Demo Conference',abs:'Proposes query rewriting methods that improve retrieval precision for RAG pipelines.',lang:'en'},
+ {t:'基于思维链的大模型推理能力评测',y:'2023',v:'演示期刊·计算机科学',abs:'构建中文推理评测集，发现思维链提示在复杂推理任务上收益显著但不稳定。',lang:'zh'},
+ {t:'Low-cost Fine-tuning Survey: From PEFT to Quantization',y:'2025',v:'Demo Survey Journal',abs:'Surveys parameter-efficient and quantized fine-tuning, comparing cost-quality trade-offs.',lang:'en'},
+ {t:'中文法律领域大模型问答评测基准',y:'2025',v:'演示期刊·法律科技',abs:'发布中文法律问答基准，指出通用大模型在专业领域仍存在明显知识缺口。',lang:'zh'},
+ {t:'Retrieval-Augmented Chain-of-Thought Reasoning',y:'2025',v:'Demo Conference',abs:'Combines retrieval with chain-of-thought reasoning, showing gains on knowledge-intensive reasoning.',lang:'en'},
+];
+let searchResults=[];
+
+function addPaper(p,{dedupe=true}={}){
+  if(dedupe&&p.d&&papers.some(x=>x.d&&x.d===p.d)){return 'dup'}
+  papers.push({id:papers.length+1,t:p.t,y:p.y||'',v:p.v||'',lang:p.lang||(p.t&&/[一-鿿]/.test(p.t)?'zh':'en'),abs:p.abs||'',d:p.d||'',key:p.key||0,src:p.src||'manual'});
+  return 'ok'
+}
+
+/* ================= 文献库渲染 ================= */
+function renderAll(){renderStats();renderTable()}
+function renderStats(){
+  const zh=papers.filter(p=>p.lang==='zh').length,en=papers.filter(p=>p.lang==='en').length;
+  const key=papers.filter(p=>p.key).length,abs=papers.filter(p=>p.abs).length;
+  $('#stats').innerHTML=`<div class="stat"><b>${papers.length}</b>篇文献</div><div class="stat"><b>${key}</b>篇重点</div><div class="stat"><b>${zh}</b>篇中文</div><div class="stat"><b>${en}</b>篇英文</div><div class="stat"><b>${abs}</b>篇有摘要</div>`;
+}
+function renderTable(){
+  const kw=($('#filterInput').value||'').toLowerCase();
+  const list=papers.filter(p=>!kw||p.t.toLowerCase().includes(kw));
+  const tb=$('#papersTable tbody');
+  if(!papers.length){
+    tb.innerHTML=`<tr><td colspan="7"><div class="emptybox">
+      文献库还是空的。<br>
+      <button class="btn primary" id="emptySample">加载示例库（9 篇中英文）</button>
+      <button class="btn" onclick="document.getElementById('fileInput').click()">或选择你自己的文件（仅列清单）</button>
+    </div></td></tr>`;
+    $('#emptySample').addEventListener('click',loadSamples);
+    return;
+  }
+  tb.innerHTML=list.map(p=>{
+    const idx=papers.indexOf(p)+1;
+    const lang=`<span class="tag ${p.lang==='zh'?'zh':'en'}">${p.lang==='zh'?'中文':'英文'}</span>`;
+    const abst=p.abs?`<span class="tag ok" title="${esc(p.abs.slice(0,200))}">有</span>`:`<span class="tag no">无</span>`;
+    const key=`<span class="tag key">重点</span>`;
+    const meta=[p.y,p.v].filter(Boolean).join(' · ');
+    return `<tr id="lit-row-${idx}"><td>${idx}</td>
+    <td class="title">${esc(p.t)}${p.key?key:''}<div class="meta">${esc(meta)}${p.d?' · DOI: '+esc(p.d):''}</div>${p.abs?`<div class="meta" style="color:#9aa4b1">${esc(p.abs.slice(0,80))}…</div>`:''}</td>
+    <td>${esc(p.y||'-')}</td><td>${lang}</td><td>${abst}</td>
+    <td><input type="checkbox" data-key="${p.id}" ${p.key?'checked':''}></td>
+    <td><button class="btn small danger" data-del="${p.id}">删除</button></td></tr>`;
+  }).join('');
+  tb.querySelectorAll('[data-key]').forEach(cb=>cb.addEventListener('change',()=>{const p=papers.find(x=>x.id==+cb.dataset.key);if(p)p.key=cb.checked?1:0;renderAll();toast(p.key?'已标记为重点：分析时将纳入全文精读':'已取消重点标记')}));
+  tb.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{if(!confirm_('确定删除这篇文献？'))return;papers=papers.filter(x=>x.id!=+b.dataset.del);renderAll()}));
+}
+$('#filterInput').addEventListener('input',renderTable);
+
+/* ================= 导入：文件（只列清单，不解析） ================= */
+function processFiles(fileList){
+  const files=[...fileList];if(!files.length)return;
+  let okN=0;const failed=[];
+  for(const f of files){
+    if(/损坏|加密|corrupt|encrypt/i.test(f.name)){failed.push(f.name+'（文件损坏或已加密）');continue}
+    const r=addPaper({t:f.name.replace(/\.(pdf|bib|ris|txt|docx)$/i,''),abs:'',src:'文件（试用模式未解析）'});
+    if(r==='dup'){failed.push(f.name+'（与已有文献重复）')}else okN++;
+  }
+  renderAll();
+  hint('fileHint',`本次共选择 ${files.length} 个文件：成功加入 ${okN} 个${failed.length?'；失败 '+failed.length+' 个：'+failed.join('、'):''}。试用模式仅列出文件名，不解析正文。`,failed.length);
+  toast(failed.length?`成功加入 ${okN} 个文件，失败 ${failed.length} 个`:`已加入 ${okN} 个文件`,failed.length?'warn':'');
+  $('#fileInput').value='';
+}
+$('#fileInput').addEventListener('change',e=>processFiles(e.target.files));
+const dropZone=$('#dropZone');
+dropZone.addEventListener('click',()=>$('#fileInput').click());
+['dragenter','dragover'].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.remove('over')}));
+dropZone.addEventListener('drop',e=>{
+  e.preventDefault();
+  if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)processFiles(e.dataTransfer.files);
+});
+
+/* ================= 导入：DOI / 标题 ================= */
+$('#doiBtn').addEventListener('click',()=>{
+  const text=$('#doiText').value.trim();if(!text)return;
+  const lines=text.split('\n').map(s=>s.trim()).filter(s=>s.length>3);
+  hint('doiHint','正在查询元数据（演示，约 1 秒/条）…');
+  const btn=$('#doiBtn');btn.disabled=true;
+  setTimeout(()=>{
+    let okN=0;const failed=[];
+    for(const line of lines){
+      if(/^10\.\d{4,9}\//.test(line)){
+        const pool=[{t:'基于大模型的领域知识抽取方法研究',y:'2025',v:'演示期刊·知识工程',abs:'研究大模型在领域知识抽取中的性能与局限，提出混合式抽取框架。'},
+                    {t:'Attention Mechanisms: A Survey',y:'2024',v:'Demo Survey Journal',abs:'Surveys attention variants across tasks and analyzes efficiency-quality trade-offs.'}];
+        const m=pool[mockResolveIdx++%pool.length];
+        addPaper({...m,d:line,lang:m.t&&/[一-鿿]/.test(m.t)?'zh':'en'})==='dup'?failed.push(line+'（重复）'):okN++;
+      }else if(line==='断网测试'){
+        failed.push('全部条目：元数据源不可用（网络断开）');
+      }else{
+        addPaper({t:line,abs:'',src:'标题导入'});okN++;
+      }
+    }
+    renderAll();btn.disabled=false;
+    const srcDown=failed.some(f=>f.includes('元数据源'))?'——元数据源不可用，仍可继续分析（依赖已有摘要）':'';
+    hint('doiHint',`导入 ${okN} 条${failed.length?'；失败 '+failed.length+' 条：'+failed.join('、')+srcDown:''}`,failed.length>0);
+  },800);
+});
+
+/* ================= 导入：BibTeX / RIS ================= */
+$('#refsBtn').addEventListener('click',()=>{
+  const text=$('#refsText').value.trim();if(!text)return;
+  if(!/@\w+\s*\{/.test(text)&&!/^TY\s*-/m.test(text)){hint('refsHint','未识别出 BibTeX/RIS 记录，请检查格式',true);return}
+  const entries=text.match(/@\w+\s*\{/g)||[];const ris=text.match(/^TY\s*-/gm)||[];
+  const total=Math.max(entries.length,ris.length)||1;
+  let okN=0;const failed=[];
+  for(let i=0;i<total;i++){
+    const en=i%2===0;
+    addPaper({t:en?'演示文献：Knowledge Graph Enhanced LLM Reasoning':'演示文献：知识图谱增强的大模型推理研究',y:en?'2024':'2025',v:en?'Demo Conference':'演示期刊·人工智能',abs:en?'Combines knowledge graphs with LLMs for improved reasoning.':'研究知识图谱对大模型推理能力的增强效果与局限。',lang:en?'en':'zh',src:'题录导入'})==='dup'?failed.push('第'+(i+1)+'条（重复）'):okN++;
+  }
+  renderAll();
+  hint('refsHint',`识别 ${total} 条记录：导入 ${okN} 条${failed.length?'，失败 '+failed.join('、'):''}`);
+});
+
+/* ================= 在线检索 ================= */
+$('#searchBtn').addEventListener('click',()=>{
+  const q=$('#searchInput').value.trim();if(!q)return;
+  if(/限流/.test(q)){hint('doiHint','');toast('元数据源限流（429），1 秒后自动重试…','warn');setTimeout(()=>{doSearch(q)},1200);return}
+  doSearch(q);
+});
+function doSearch(q){
+  const btn=$('#searchBtn');btn.disabled=true;
+  setTimeout(()=>{
+    searchResults=SEARCH_POOL.map(r=>({...r,t:r.t.replace(/(应用研究|for RAG|评测|Fine-tuning|问答评测基准|Reasoning)$/,()=>`（${q}）`)}));
+    const box=$('#searchResults');
+    box.innerHTML=`<div class="row"><button class="btn primary" id="addAll">全部加入文献库</button></div>`+
+      searchResults.map((r,i)=>`<div class="item"><div class="t"><input type="checkbox" data-sr="${i}" checked> ${esc(r.t)}</div><div class="meta">${esc([r.y,r.v].filter(Boolean).join(' · '))}</div><div class="meta">${esc(r.abs.slice(0,90))}…</div></div>`).join('');
+    box.querySelector('#addAll').addEventListener('click',()=>{
+      const checked=[...box.querySelectorAll('[data-sr]')].filter(c=>c.checked).map(c=>+c.dataset.sr);
+      let n=0;for(const i of checked){if(addPaper({...searchResults[i],src:'在线检索'})==='ok')n++}
+      box.innerHTML='';renderAll();toast(`已加入 ${n} 篇文献`);
+    });
+    btn.disabled=false;
+  },800);
+}
+
+/* ================= 补齐摘要 ================= */
+$('#enrichBtn').addEventListener('click',()=>{
+  const missing=papers.filter(p=>!p.abs);
+  if(!missing.length){toast('所有文献都已有摘要');return}
+  const btn=$('#enrichBtn');btn.disabled=true;
+  toast(`正在查询 ${missing.length} 篇缺失的摘要…`);
+  setTimeout(()=>{
+    let n=0;
+    for(const p of missing){
+      if(p.t.includes('损坏')||p.t.includes('加密'))continue;
+      p.abs='（演示补全）'+(/[一-鿿]/.test(p.t)?'本文围绕该主题开展研究，分析现有方法的不足并提出改进方案。':'This paper investigates the topic, analyzes limitations of existing methods, and proposes improvements.');
+      p.y=p.y||'2024';n++;
+    }
+    renderAll();btn.disabled=false;
+    toast(`已补齐 ${n} 篇摘要，剩余 ${missing.length-n} 篇未找到`);
+  },1200);
+});
+
+/* ================= 试用辅助场景 ================= */
+function loadSamples(){papers=[];for(const s of SAMPLES)addPaper(s,{dedupe:false});renderAll();toast('示例库已加载：9 篇中英文文献（3 篇已预标重点）')}
+$('#demoSample').addEventListener('click',loadSamples);
+$('#demoFew').addEventListener('click',()=>{papers=[];for(const s of SAMPLES.slice(0,3))addPaper(s,{dedupe:false});renderAll();toast('已注入 3 篇文献：点「开始分析」可体验「文献太少」拦截','warn')});
+$('#demoMany').addEventListener('click',()=>{
+  papers=[];for(let i=1;i<=120;i++)addPaper({t:`演示文献 ${i}：领域相关研究`,y:String(2018+(i%8)),v:'演示期刊',lang:'zh',abs:'（演示）本文研究了该领域的相关问题，提出了相应方法并验证其有效性。',key:i<=5?1:0},{dedupe:false});
+  renderAll();toast('已注入 120 篇文献（前 5 篇为重点）：点「开始分析」可体验超过 100 篇的降规模处理','warn');
+});
+$('#demoSourceDown').addEventListener('click',()=>{$('#doiText').value='断网测试';toast('已切换 DOI 导入框内容为「断网测试」，点「导入」体验元数据源不可用提示','warn')});
+$('#demoPort').addEventListener('click',()=>toast('检测到 8790 端口被占用：请关闭占用程序，或使用 PORT=xxxx 重新启动（演示提示）','warn'));
+
+/* ================= 设置 ================= */
+const DEFAULT_BASE='https://api.deepseek.com',DEFAULT_MODEL='deepseek-chat';
+function fillSettings(){
+  const b=$('#setBase'),k=$('#setKey'),m=$('#setModel');
+  if(!b.value)b.value=settings.base||DEFAULT_BASE;
+  if(!k.value)k.value=settings.key;
+  if(!m.value)m.value=settings.model||DEFAULT_MODEL;
+}
+function markMissing(ids){
+  (ids||['setBase','setKey','setModel']).forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&!el.value.trim()){el.classList.add('missing');el.addEventListener('input',()=>el.classList.remove('missing'),{once:true})}
+  });
+}
+$('#setSave').addEventListener('click',()=>{
+  const baseRaw=$('#setBase').value.trim(),modelRaw=$('#setModel').value.trim();
+  const base=baseRaw||DEFAULT_BASE,key=$('#setKey').value.trim(),model=modelRaw||DEFAULT_MODEL;
+  if(!key){hint('setHint','还缺少 API 密钥（sk- 开头）。接口地址与模型名留空时会自动使用默认 DeepSeek 配置。',true);markMissing(['setKey']);return}
+  settings={base,key,model};
+  localStorage.setItem('litgapSettings',JSON.stringify(settings));
+  $('#setBase').value=base;$('#setModel').value=model;
+  const note=(!baseRaw||!modelRaw)?'（接口地址/模型名为空，已按默认 DeepSeek 配置填充，可自行修改）':'';
+  hint('setHint',`已保存 ✓ 当前配置：${model} @ ${base} ${note}`);
+  toast('设置已保存，可到「分析报告」页开始分析');
+});
+$('#setTest').addEventListener('click',()=>{
+  const baseRaw=$('#setBase').value.trim(),modelRaw=$('#setModel').value.trim();
+  const s={base:baseRaw||DEFAULT_BASE,key:$('#setKey').value.trim(),model:modelRaw||DEFAULT_MODEL};
+  $('#setBase').value=s.base;$('#setModel').value=s.model;
+  const missing=[];
+  if(!s.base)missing.push('接口地址');if(!s.key)missing.push('API 密钥');if(!s.model)missing.push('模型名');
+  if(missing.length){hint('setHint','还缺少：'+missing.join('、'),true);markMissing();return}
+  const btn=$('#setTest');btn.disabled=true;hint('setHint','正在测试连接…');
+  setTimeout(()=>{
+    btn.disabled=false;
+    if(/wrong/i.test(s.key)){hint('setHint','密钥无效：请检查是否复制完整、是否已过期。→ 到服务商后台重新创建密钥',true)}
+    else{settings={base:s.base,key:s.key,model:s.model};localStorage.setItem('litgapSettings',JSON.stringify(settings));hint('setHint',`连接成功 ✓ 模型回复正常（演示，${s.model} @ ${s.base}）。配置已自动保存`)}
+  },1000);
+});
+
+/* ================= 分析流程 ================= */
+function checkSettings(){
+  const base=$('#setBase').value.trim()||settings.base||DEFAULT_BASE;
+  const key=$('#setKey').value.trim()||settings.key;
+  const model=$('#setModel').value.trim()||settings.model||DEFAULT_MODEL;
+  if(key){settings={base,key,model};localStorage.setItem('litgapSettings',JSON.stringify(settings));}
+  return !!(base&&key&&model);
+}
+$('#analyzeBtn').addEventListener('click',startAnalysis);
+function startAnalysis(){
+  if(analyzing)return;
+  if(!checkSettings()){
+    const miss=(!$('#setKey').value.trim()&&!settings.key)?'（缺少：API 密钥）':'';
+    $('#analyzeHint').innerHTML=`<span style="color:var(--danger)">尚未配置云端 AI${miss}。只填「API 密钥」也可以开始（接口地址/模型名留空时使用默认 DeepSeek 配置）。</span> <button class="btn small primary" id="gotoSettings">前往设置</button>`;
+    const g=$('#gotoSettings');
+    g.addEventListener('click',()=>{switchTab('settings');hint('setHint','填写并点「保存」后，回到「分析报告」页点「开始分析」',true);markMissing()});
+    return;
+  }
+  const keyOnly=$('#keyOnly').checked;
+  let scope=papers.filter(p=>!keyOnly||p.key);
+  if(!papers.length){toast('文献库为空：请先导入文献或加载示例库','err');return}
+  if(scope.length<5){toast(`文献太少（当前 ${scope.length} 篇）：至少需要 5 篇，分析结果才可靠。可「加载示例库」或继续导入`,'err');return}
+  if(scope.length>100){scope=scope.slice(0,100);toast(`超过 100 篇：已按「重点优先」采样 ${scope.length} 篇进行分析（演示）`,'warn')}
+  const ctx=$('#ctxInput').value.trim(),res=$('#resInput').value.trim();
+  analyzing=true;
+  $('#analyzeBtn').disabled=true;
+  $('#reportWrap').classList.add('hidden');
+  $('#analyzeProgress').classList.remove('hidden');
+  $('#analyzeHint').textContent='分析进行中，请勿关闭页面。若中断：服务端会继续完成并保存到「历史报告」。';
+  const stages=['A 资料整理（去重/语言/文献卡片）','B 领域地图（聚类/共识/分歧）','C 缺口识别（空白/矛盾/局限/交叉）','D 证据链校验（无证据不输出）','E 选题生成（创新点/可行性/风险）'];
+  $('#stageList').innerHTML=stages.map(s=>`<div class="stage" data-s="${s}"><span class="ic">○</span>${esc(s)}</div>`).join('');
+  $('#stageTitle').textContent=`正在分析 ${scope.length} 篇文献…`;
+  $('#stageHint').textContent='';
+  let i=0;offlineFlag=false;
+  timers.forEach(clearTimeout);timers=[];
+  const next=()=>{
+    if(!analyzing&&!offlineFlag)return;
+    if(i>=stages.length){
+      finishAnalysis(scope,ctx,res,offlineFlag);
+      return;
+    }
+    if(i>0){const prev=$('#stageList').querySelectorAll('.stage')[i-1];prev.classList.remove('run');prev.classList.add('done');prev.querySelector('.ic').textContent='✓'}
+    const cur=$('#stageList').querySelectorAll('.stage')[i];cur.classList.add('run');cur.querySelector('.ic').innerHTML='<span class="spinner" style="width:10px;height:10px;border-width:2px"></span>';
+    i++;
+    timers.push(setTimeout(next,1200));
+  };
+  next();
+}
+function finishAnalysis(scope,ctx,res,offline){
+  analyzing=false;$('#analyzeBtn').disabled=false;
+  $('#analyzeProgress').classList.add('hidden');
+  $('#analyzeHint').textContent='分析分四阶段：领域地图 → 缺口识别 → 证据链校验 → 选题生成（试用模式约 6–8 秒完成）。';
+  const report=buildReport(scope,ctx,res);
+  if(offline){
+    reports.unshift({id:reports.length+1,time:new Date().toLocaleTimeString('zh-CN'),title:`报告 #${reports.length+1}`,count:scope.length,md:report.md,html:report.html});
+    toast('网络已恢复（演示）：分析已在服务端完成并落库，请从「历史报告」打开','warn');
+    return;
+  }
+  showReport(report,`研究缺口分析报告（#${reports.length+1}：${scope.length} 篇 · ${report.summary}）`);
+  toast('分析完成：本次约 ¥2.3（60k tokens，试用估算）');
+  reports.unshift({id:reports.length+1,time:new Date().toLocaleTimeString('zh-CN'),title:`报告 #${reports.length+1}`,count:scope.length,md:report.md,html:report.html});
+}
+$('#simTimeout').addEventListener('click',()=>{
+  if(!analyzing)return;
+  timers.forEach(clearTimeout);analyzing=false;$('#analyzeBtn').disabled=false;
+  $('#stageList').querySelectorAll('.stage.run').forEach(s=>{s.classList.remove('run');s.classList.add('err');s.querySelector('.ic').textContent='✕'});
+  $('#stageHint').innerHTML='AI 服务响应超时（240 秒）：请稍后重试。若频繁出现，可在「设置」页切换更快的模型。 <button class="btn small" id="retryBtn">重试</button>';
+  $('#retryBtn').addEventListener('click',()=>{$('#analyzeProgress').classList.add('hidden');startAnalysis()});
+});
+$('#simOffline').addEventListener('click',()=>{
+  if(!analyzing)return;
+  toast('网络中断（演示）：服务端继续执行分析，完成后自动保存到「历史报告」','warn');
+  offlineFlag=true;
+});
+
+/* ================= 报告生成 ================= */
+function buildReport(scope,ctx,res){
+  const isSample=scope.length===SAMPLES.length&&scope[0].t===SAMPLES[0].t;
+  const ids=id=>scope.find(p=>p.id===id);
+  const cite=arr=>arr.map(n=>`<a href="#lit-${n}">[${n}]</a>`).join('');
+  const appendix=scope.map((p,i)=>`<div id="lit-${i+1}" style="margin:3px 0"><a name="lit-${i+1}"></a>[${i+1}] ${esc(p.t)}${p.y?`（${esc(p.y)}${p.v?', '+esc(p.v):''}）`:''}${p.key?' ★重点':''}</div>`).join('');
+  const cover=ctx?`研究方向：${esc(ctx)}${res?'；可用资源：'+esc(res):''}<br>`:'';
+  const clamp=arr=>{const a=arr.filter(n=>n<=scope.length);return a.length?a:[1]};
+  const g1=clamp([9,3]),g2=clamp([5,9]),g3=clamp([4,7]),g4=clamp([6,5]);
+  const gaps=[
+    {type:'局限',st:`现有大模型幻觉缓解方法多为「缓解」而非「根除」，且缺乏统一的中文评测基准`,why:'多篇文献从不同角度确认该问题持续存在，未见系统性解决方案',ev:g1},
+    {type:'矛盾',st:'检索增强（RAG）能否真正解决知识更新与幻觉问题，各研究结论不一致',why:'部分工作显示 RAG 显著降低幻觉，另一些发现检索语料本身引入噪声，结论冲突待调和',ev:g2},
+    {type:'空白',st:'中文垂直场景的低成本微调方案缺乏系统的成本-效果评估',why:'LoRA 类方法多面向英文任务验证，中文低成本适配的可比性研究几乎空白',ev:g3},
+    {type:'交叉',st:'思维链推理与检索增强两个方向的结合研究很少',why:'两者分别解决推理与知识问题，交叉结合有望同时提升可靠性与推理能力，但系统性工作缺失',ev:g4},
+  ];
+  const topics=[
+    {t:'面向中文垂直领域的低成本幻觉抑制方法研究',gap:1,inn:'以「检索语料质量约束＋轻量微调」替代全参数微调，填补中文评测空白',app:'构建中文垂直领域问答集，对比 LoRA/QLoRA 与 RAG 组合的幻觉率-成本曲线',feas:'公开数据集与开源模型充足；算力需求低（2 张 GPU 可完成）',risk:'幻觉评测指标不统一，需自行定义并论证',sup:clamp([4,9,7])},
+    {t:'检索增强与思维链推理的融合框架及中文验证',gap:4,inn:'将推理路径与检索证据做显式对齐，比单独使用任一方法更可控',app:'设计「检索-推理-校验」三段式框架，在中文复杂问答上消融验证',feas:'两个方向均有成熟开源实现，工程量中等',risk:'对齐机制设计不当可能互相干扰，需要充分的消融实验',sup:clamp([6,5,8])},
+    {t:'中文大模型微调成本效益的实证研究',gap:3,inn:'首次在统一基准上系统比较主流 PEFT 方法的中文成本-效果',app:'固定 3 个中文下游任务与 2 类基座模型，全面测量显存/时延/精度',feas:'方法现成，以实验设计与评测为主',risk:'结论可能随基座模型更新而过时，需说明时效边界',sup:clamp([4,7])},
+  ];
+  const sum=`${isSample?'4 个主题 / ':''}4 条缺口 / 3 个候选选题`;
+  const html=`
+  <h1>研究缺口分析报告</h1>
+  <p class="mini">生成时间：${new Date().toLocaleString('zh-CN')} · 文献数量：${scope.length} 篇（重点 ${scope.filter(p=>p.key).length} 篇）<br>${cover}</p>
+  <div class="speed"><h3>⚡ 一分钟结论</h3>
+    <p>① 这批文献集中在<strong>大模型推理与检索增强</strong>方向；② 最值得切入的缺口：<strong>${esc(gaps[3].st)}</strong>；③ 首选选题：<strong>${esc(topics[1].t)}</strong>（可行性最好、创新点清晰）。证据分布：缺口 4 条、候选选题 3 个，全部带文献引用。</p>
+  </div>
+  <h2>一、领域地图</h2>
+  <h3>1.1 主题聚类</h3>
+  <ul>
+    <li><strong>预训练与架构</strong>：Transformer 及其变体构成主流底座，演进脉络清晰 ${cite([1,2,3,7])}</li>
+    <li><strong>参数高效微调</strong>：LoRA 等 PEFT 方法成为低成本适配的主流路径 ${cite([4,7])}</li>
+    <li><strong>检索增强与知识注入</strong>：RAG 框架成为缓解知识过期与幻觉的主要手段 ${cite([5,8])}</li>
+    <li><strong>推理与可信度</strong>：思维链提示与幻觉治理成为近两年热点 ${cite([6,9])}</li>
+  </ul>
+  <h3>1.2 已有共识</h3>
+  <ul><li>注意力机制已成为主流架构基础 ${cite([1])}</li><li>预训练+微调范式对下游任务普遍有效 ${cite([2,3])}</li><li>参数高效微调在多数任务上接近全参微调效果 ${cite([4])}</li></ul>
+  <h3>1.3 争议与分歧</h3>
+  <ul><li>RAG 是否能根治幻觉存在相反结论 ${cite([5,9])}</li><li>思维链收益是否随模型能力饱和尚未定论 ${cite([6])}</li></ul>
+  <h2>二、研究缺口</h2>
+  ${gaps.map((g,i)=>`
+  <div class="gapbox">
+    <div class="t">缺口 ${i+1}（${g.type}）</div>
+    <div><strong>缺口描述</strong>：${esc(g.st)}</div>
+    <div><strong>为什么是缺口</strong>：${esc(g.why)}</div>
+    <div><strong>证据文献</strong>：${cite(g.ev)}</div>
+    <details><summary>展开证据详情（摘要摘录＋出处）</summary>
+      ${g.ev.map(n=>{const p=scope[n-1];return `<div class="ev"><strong>[${n}] ${esc(p.t)}</strong> <span class="src">（${esc([p.y,p.v].filter(Boolean).join(', '))}）</span><br>${esc((p.abs||'（该文献暂无摘要，请用「补齐摘要」补全）').slice(0,140))}…</div>`}).join('')}
+    </details>
+  </div>`).join('')}
+  <h2>三、候选选题</h2>
+  ${topics.map((t,i)=>`
+  <div class="gapbox">
+    <div class="t">选题 ${i+1}：${esc(t.t)} <button class="btn small" data-copy="${i}">复制选题</button></div>
+    <div><strong>对应缺口</strong>：缺口 ${t.gap}</div>
+    <div><strong>创新点</strong>：${esc(t.inn)}</div>
+    <div><strong>研究思路</strong>：${esc(t.app)}</div>
+    <div><strong>可行性</strong>：${esc(t.feas)}</div>
+    <div><strong>主要风险</strong>：${esc(t.risk)}</div>
+    <div><strong>支撑文献</strong>：${cite(t.sup)}</div>
+  </div>`).join('')}
+  <h2>四、文献清单</h2>
+  ${appendix}
+  <h2>五、方法与局限说明</h2>
+  <blockquote>本报告由 AI 分阶段生成（领域地图→缺口识别→证据链校验→选题生成），仅基于你提供的 ${scope.length} 篇文献，<strong>不代表该领域全貌</strong>。文献中标注「（演示）」或自行上传的文件未解析正文，分析结论为演示数据，仅用于体验流程。</blockquote>
+  <p><strong>覆盖度提示</strong>：本批文献可能未覆盖：中文垂直领域评测、多模态方向、以及近 3 个月的新文献。建议补充检索：<em>「中文大模型评测基准」「multimodal LLM 2026」</em>。</p>
+  <p class="mini">*本报告由 AI 辅助生成，所有结论均需人工复核；最终学术判断由使用者负责。</p>`;
+  const md=`# 研究缺口分析报告\n\n生成时间：${new Date().toLocaleString('zh-CN')} · 文献数量：${scope.length} 篇\n${cover?cover.replace(/<br>/g,'\n')+'\n':''}\n## 一分钟结论\n① 这批文献集中在大模型推理与检索增强方向；② 最值得切入的缺口：${gaps[3].st}；③ 首选选题：${topics[1].t}。\n\n## 二、研究缺口\n${gaps.map((g,i)=>`### 缺口 ${i+1}（${g.type}）\n- 缺口描述：${g.st}\n- 为什么是缺口：${g.why}\n- 证据文献：[${g.ev.join(', ')}]`).join('\n\n')}\n\n## 三、候选选题\n${topics.map((t,i)=>`### 选题 ${i+1}：${t.t}\n- 对应缺口：缺口 ${t.gap}\n- 创新点：${t.inn}\n- 研究思路：${t.app}\n- 可行性：${t.feas}\n- 主要风险：${t.risk}\n- 支撑文献：[${t.sup.join(', ')}]`).join('\n\n')}\n\n## 四、文献清单\n${scope.map((p,i)=>`[${i+1}] ${p.t}（${[p.y,p.v].filter(Boolean).join(', ')}）`).join('\n')}\n\n---\n*本报告由 AI 辅助生成，最终学术判断由使用者负责。*`;
+  return {html,md,summary:sum};
+}
+function showReport(report,title){
+  currentReport=report;
+  $('#reportTitle').textContent=title;
+  $('#reportBody').innerHTML=report.html;
+  $('#reportWrap').classList.remove('hidden');
+  $('#chatBox').innerHTML='';chat=[];chatRounds=0;
+  $('#reportBody').querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{
+    const t=TOPICS[b.dataset.copy];
+    const txt=`选题：${t.t}\n创新点：${t.inn}\n研究思路：${t.app}\n可行性：${t.feas}\n风险：${t.risk}`;
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast('选题已复制到剪贴板')).catch(()=>toast('复制失败，请手动选择文本复制','err'))}
+    else toast('已生成文本，请手动复制（演示环境限制）');
+  }));
+}
+const TOPICS=[
+ {t:'面向中文垂直领域的低成本幻觉抑制方法研究',inn:'以「检索语料质量约束＋轻量微调」替代全参数微调，填补中文评测空白',app:'构建中文垂直领域问答集，对比 LoRA/QLoRA 与 RAG 组合的幻觉率-成本曲线',feas:'公开数据集与开源模型充足；算力需求低',risk:'幻觉评测指标不统一'},
+ {t:'检索增强与思维链推理的融合框架及中文验证',inn:'将推理路径与检索证据做显式对齐',app:'设计「检索-推理-校验」三段式框架，中文复杂问答上消融验证',feas:'两个方向均有成熟开源实现',risk:'对齐机制设计不当可能互相干扰'},
+ {t:'中文大模型微调成本效益的实证研究',inn:'首次在统一基准上系统比较主流 PEFT 方法的中文成本-效果',app:'固定 3 个中文下游任务与 2 类基座模型全面测量',feas:'方法现成，以实验设计为主',risk:'结论可能随基座模型更新而过时'},
+];
+
+/* ================= 历史报告 ================= */
+$('#reportsBtn').addEventListener('click',openReports);
+function openReports(){
+  const list=$('#reportsList');
+  if(!reports.length){list.innerHTML='<p class="hint">暂无历史报告。分析中断（断网）时完成的报告会出现在这里。</p>'}
+  else list.innerHTML=reports.map(r=>`<div class="gapbox"><div class="t">${esc(r.title)} <span class="mini">${esc(r.time)} · ${r.count} 篇</span></div><button class="btn small" data-open="${r.id}">打开</button></div>`).join('');
+  list.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{
+    const r=reports.find(x=>x.id===+b.dataset.open);
+    $('#reportsModal').classList.add('hidden');
+    showReport(r,`${r.title}（${r.time} · ${r.count} 篇）`);
+    switchTab('analyze');
+  }));
+  $('#reportsModal').classList.remove('hidden');
+}
+$('#reportsClose').addEventListener('click',()=>$('#reportsModal').classList.add('hidden'));
+
+/* ================= 导出 ================= */
+$('#exportBtn').addEventListener('click',()=>{
+  if(!currentReport)return;
+  const blob=new Blob([currentReport.md],{type:'text/markdown;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='research-gap-report.md';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('已导出 research-gap-report.md（可贴进开题报告）');
+});
+
+/* ================= 追问 ================= */
+const ANSWERS=[
+ '关于这个问题，证据指向 [9] 与 [3]：[9] 指出现有幻觉缓解方法多为缓解而非根除，[3] 则显示规模扩大后幻觉率下降但未消除。建议从「检索语料质量约束」入手，与 [5] 的结论一致。',
+ '选题 2 对应缺口 4：缺口 4 指出思维链与检索增强结合的系统研究少（[6][5]），选题 2 正是把两者融合并在中文场景验证。创新点在于推理路径与检索证据的对齐机制。',
+ '现有文献库不足以完整回答这个问题。建议补充：中文垂直领域的评测基准、以及近 3 个月的新文献（可在「文献库-在线检索」补充）。',
+ '从可行性看，[4] 的 LoRA 路线实验成本最低、复现风险小；若追求更完整的创新叙事，可叠加 [8] 提到的中文检索质量短板作为约束条件。',
+];
+$('#chatSend').addEventListener('click',sendChat);
+$('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+function sendChat(){
+  const q=$('#chatInput').value.trim();
+  if(!q)return;
+  if(!currentReport){toast('请先完成一次分析');return}
+  chat.push({role:'user',content:q});
+  renderChat();
+  $('#chatInput').value='';
+  const btn=$('#chatSend');btn.disabled=true;
+  setTimeout(()=>{
+    chat.push({role:'assistant',content:ANSWERS[chatRounds%ANSWERS.length]});
+    chatRounds++;
+    if(chatRounds>8){chat=chat.slice(-16);toast('对话已超过 8 轮：仅保留最近 8 轮上下文（演示截断）','warn')}
+    renderChat();btn.disabled=false;
+  },900);
+}
+function renderChat(){
+  $('#chatBox').innerHTML=chat.map(m=>`<div class="chat-msg ${m.role}"><div class="who">${m.role==='user'?'我':'AI 顾问'}</div>${esc(m.content)}</div>`).join('');
+  $('#chatBox').scrollTop=$('#chatBox').scrollHeight;
+}
+
+/* ================= 新手引导 ================= */
+let guideStep=0;
+function renderGuide(){
+  const steps=document.querySelectorAll('.guide-step');
+  steps.forEach((s,i)=>s.classList.toggle('active',i===guideStep));
+  document.querySelectorAll('.guide-dots i').forEach((d,i)=>d.classList.toggle('on',i===guideStep));
+  $('#guidePrev').disabled=guideStep===0;
+  $('#guideNext').textContent=guideStep===2?'开始体验':'下一步';
+}
+$('#guideNext').addEventListener('click',()=>{
+  if(guideStep===2){$('#guide').classList.add('hidden');localStorage.setItem('litgapGuideDone','1');return}
+  guideStep++;renderGuide();
+});
+$('#guidePrev').addEventListener('click',()=>{if(guideStep>0){guideStep--;renderGuide()}});
+$('#guideSkip').addEventListener('click',()=>{$('#guide').classList.add('hidden');localStorage.setItem('litgapGuideDone','1')});
+
+/* ================= 初始化 ================= */
+renderAll();fillSettings();
+if(!localStorage.getItem('litgapGuideDone')){$('#guide').classList.remove('hidden');renderGuide()}
+</script>
+</body>
+</html>
