@@ -102,7 +102,7 @@ td.title .meta{color:var(--muted);font-size:12px}
 </head>
 <body>
 <header>
-  <div class="brand">📚 文献缺口分析工具 <span class="badge">试用原型 v1.1</span><span class="sub">研究缺口 → 候选选题（数据仅保存在当前页面，刷新即清空）</span></div>
+  <div class="brand">📚 文献缺口分析工具 <span class="badge">试用原型 v1.2</span><span class="sub">研究缺口 → 候选选题（演示模式：无需配置 · 数据仅保存在当前页面，刷新即清空）</span></div>
   <nav id="tabs">
     <button data-tab="library" class="active">文献库</button>
     <button data-tab="analyze">分析报告</button>
@@ -191,7 +191,7 @@ td.title .meta{color:var(--muted);font-size:12px}
       <button class="btn primary" id="analyzeBtn">开始分析</button>
       <button class="btn ghost" id="reportsBtn">历史报告</button>
     </div>
-    <div class="hint" id="analyzeHint">分析分四阶段：领域地图 → 缺口识别 → 证据链校验 → 选题生成（试用模式约 6–8 秒完成）。</div>
+    <div class="hint" id="analyzeHint">分析分四阶段：领域地图 → 缺口识别 → 证据链校验 → 选题生成（演示模式约 6–8 秒完成，无需任何配置）。</div>
   </div>
 
   <div id="analyzeProgress" class="card hidden">
@@ -216,7 +216,7 @@ td.title .meta{color:var(--muted);font-size:12px}
     </div>
     <div class="card">
       <h3>追问（对任一缺口/选题继续提问，回答带文献依据）</h3>
-      <div class="hint">追问将调用云端 AI，按量计费（约 ¥0.1–0.5/次）。上下文仅保留最近 8 轮。</div>
+      <div class="hint">追问为演示回复，不调用云端 AI、无任何费用。上下文仅保留最近 8 轮。</div>
       <div id="chatBox"></div>
       <div class="row">
         <input type="text" id="chatInput" placeholder="例：选题 2 与缺口 4 的对应关系是什么？别人做到什么程度了？">
@@ -229,25 +229,11 @@ td.title .meta{color:var(--muted);font-size:12px}
 <!-- ============ 设置 ============ -->
 <section id="tab-settings" class="tab">
   <div class="card" style="max-width:560px">
-    <h3>云端 AI 设置（OpenAI 兼容接口）</h3>
-    <p class="hint">任何 OpenAI 兼容服务均可。密钥仅保存在本机，请勿外传 <code>data/settings.json</code>。直接注册：
-      <a href="https://platform.deepseek.com" target="_blank" rel="noopener">DeepSeek</a> ·
-      <a href="https://bailian.console.aliyun.com" target="_blank" rel="noopener">通义千问</a> ·
-      <a href="https://platform.openai.com" target="_blank" rel="noopener">OpenAI</a>
-    </p>
-    <label class="lbl">接口地址（Base URL） <span class="qmark" title="服务商提供的接口根地址，如 https://api.deepseek.com">?</span></label>
-    <input type="text" id="setBase" placeholder="https://api.deepseek.com">
-    <label class="lbl">API 密钥 <span class="qmark" title="服务商后台创建的密钥（sk- 开头）；仅保存在本机">?</span></label>
-    <input type="password" id="setKey" placeholder="sk-…（试用时可输入任意字符；输入含 wrong 的密钥可演示「密钥无效」）">
-    <label class="lbl">模型名称 <span class="qmark" title="服务商提供的模型标识，如 deepseek-chat">?</span></label>
-    <input type="text" id="setModel" placeholder="deepseek-chat">
-    <div class="row">
-      <button class="btn primary" id="setSave">保存</button>
-      <button class="btn ghost" id="setTest">测试连接</button>
-    </div>
-    <div class="hint" id="setHint"></div>
+    <h3>演示模式 · 无需任何配置</h3>
+    <p class="hint">当前为试用原型：分析、追问、元数据查询全部为本地演示数据，<strong>不需要、也不接受任何 API 密钥</strong>。</p>
+    <p class="hint">✅ 无需注册账号　✅ 无需填写密钥　✅ 无任何费用　✅ 页面不发起任何网络请求</p>
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
-    <p class="hint">🔒 隐私声明：文献库与报告全部保存在本机；仅分析时把文献摘要/全文文本发送给所选云端 AI 服务。分析费用按量计付（单次约 ¥1–10，视模型与文献量）。本工具仅辅助选题，最终学术判断由你负责。</p>
+    <p class="hint">🔒 隐私声明：文献库与报告仅保存在当前页面，刷新即清空；页面不向任何服务器发送数据，也不会在本机保存密钥（旧版曾保存的密钥会被自动清除）。正式版接入云端 AI 后，将再提供密钥配置入口，并仅把文献摘要/全文发送给你所选的服务。本工具仅辅助选题，最终学术判断由你负责。</p>
   </div>
 </section>
 </main>
@@ -263,8 +249,8 @@ td.title .meta{color:var(--muted);font-size:12px}
       <p>把你手头的一批文献（PDF / DOI / BibTeX / 在线检索）放进「文献库」。<br><span class="mini">没有现成文献？直接点「加载示例库」体验。</span></p>
     </div>
     <div class="guide-step">
-      <h3>② 配置云端 AI（一次）</h3>
-      <p>在「设置」页填写一个 OpenAI 兼容服务的接口地址、密钥与模型名，点「测试连接」验证。<br><span class="mini">按量付费，单次分析约 ¥1–10，密钥只存在你自己的电脑上。</span></p>
+      <h3>② 一键分析（无需配置）</h3>
+      <p>演示模式下无需注册、无需填写任何 API 密钥，直接点「开始分析」即可。<br><span class="mini">全程不调用云端 AI、无费用；正式版接入云端 AI 后再提供配置入口。</span></p>
     </div>
     <div class="guide-step">
       <h3>③ 一键分析，5 分钟出报告</h3>
@@ -293,7 +279,6 @@ td.title .meta{color:var(--muted);font-size:12px}
 /* ================= 基础 ================= */
 const $=s=>document.querySelector(s);
 let papers=[], reports=[], chat=[], currentReport=null, analyzing=false, timers=[], chatRounds=0, offlineFlag=false;
-let settings=JSON.parse(localStorage.getItem('litgapSettings')||'{"base":"","key":"","model":""}');
 let mockResolveIdx=0;
 
 function toast(msg,type){const t=$('#toast');t.textContent=msg;t.className=type==='err'?'err':(type==='warn'?'warn':'');t.classList.remove('hidden');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add('hidden'),4000)}
@@ -490,64 +475,14 @@ $('#demoMany').addEventListener('click',()=>{
 $('#demoSourceDown').addEventListener('click',()=>{$('#doiText').value='断网测试';toast('已切换 DOI 导入框内容为「断网测试」，点「导入」体验元数据源不可用提示','warn')});
 $('#demoPort').addEventListener('click',()=>toast('检测到 8790 端口被占用：请关闭占用程序，或使用 PORT=xxxx 重新启动（演示提示）','warn'));
 
-/* ================= 设置 ================= */
-const DEFAULT_BASE='https://api.deepseek.com',DEFAULT_MODEL='deepseek-chat';
-function fillSettings(){
-  const b=$('#setBase'),k=$('#setKey'),m=$('#setModel');
-  if(!b.value)b.value=settings.base||DEFAULT_BASE;
-  if(!k.value)k.value=settings.key;
-  if(!m.value)m.value=settings.model||DEFAULT_MODEL;
-}
-function markMissing(ids){
-  (ids||['setBase','setKey','setModel']).forEach(id=>{
-    const el=document.getElementById(id);
-    if(el&&!el.value.trim()){el.classList.add('missing');el.addEventListener('input',()=>el.classList.remove('missing'),{once:true})}
-  });
-}
-$('#setSave').addEventListener('click',()=>{
-  const baseRaw=$('#setBase').value.trim(),modelRaw=$('#setModel').value.trim();
-  const base=baseRaw||DEFAULT_BASE,key=$('#setKey').value.trim(),model=modelRaw||DEFAULT_MODEL;
-  if(!key){hint('setHint','还缺少 API 密钥（sk- 开头）。接口地址与模型名留空时会自动使用默认 DeepSeek 配置。',true);markMissing(['setKey']);return}
-  settings={base,key,model};
-  localStorage.setItem('litgapSettings',JSON.stringify(settings));
-  $('#setBase').value=base;$('#setModel').value=model;
-  const note=(!baseRaw||!modelRaw)?'（接口地址/模型名为空，已按默认 DeepSeek 配置填充，可自行修改）':'';
-  hint('setHint',`已保存 ✓ 当前配置：${model} @ ${base} ${note}`);
-  toast('设置已保存，可到「分析报告」页开始分析');
-});
-$('#setTest').addEventListener('click',()=>{
-  const baseRaw=$('#setBase').value.trim(),modelRaw=$('#setModel').value.trim();
-  const s={base:baseRaw||DEFAULT_BASE,key:$('#setKey').value.trim(),model:modelRaw||DEFAULT_MODEL};
-  $('#setBase').value=s.base;$('#setModel').value=s.model;
-  const missing=[];
-  if(!s.base)missing.push('接口地址');if(!s.key)missing.push('API 密钥');if(!s.model)missing.push('模型名');
-  if(missing.length){hint('setHint','还缺少：'+missing.join('、'),true);markMissing();return}
-  const btn=$('#setTest');btn.disabled=true;hint('setHint','正在测试连接…');
-  setTimeout(()=>{
-    btn.disabled=false;
-    if(/wrong/i.test(s.key)){hint('setHint','密钥无效：请检查是否复制完整、是否已过期。→ 到服务商后台重新创建密钥',true)}
-    else{settings={base:s.base,key:s.key,model:s.model};localStorage.setItem('litgapSettings',JSON.stringify(settings));hint('setHint',`连接成功 ✓ 模型回复正常（演示，${s.model} @ ${s.base}）。配置已自动保存`)}
-  },1000);
-});
+/* ================= 设置（演示模式：无需配置） ================= */
+// 安全清理：旧版本可能在 localStorage 保存过 API 密钥，演示版不再需要，主动清除以免泄密
+localStorage.removeItem('litgapSettings');
 
 /* ================= 分析流程 ================= */
-function checkSettings(){
-  const base=$('#setBase').value.trim()||settings.base||DEFAULT_BASE;
-  const key=$('#setKey').value.trim()||settings.key;
-  const model=$('#setModel').value.trim()||settings.model||DEFAULT_MODEL;
-  if(key){settings={base,key,model};localStorage.setItem('litgapSettings',JSON.stringify(settings));}
-  return !!(base&&key&&model);
-}
 $('#analyzeBtn').addEventListener('click',startAnalysis);
 function startAnalysis(){
   if(analyzing)return;
-  if(!checkSettings()){
-    const miss=(!$('#setKey').value.trim()&&!settings.key)?'（缺少：API 密钥）':'';
-    $('#analyzeHint').innerHTML=`<span style="color:var(--danger)">尚未配置云端 AI${miss}。只填「API 密钥」也可以开始（接口地址/模型名留空时使用默认 DeepSeek 配置）。</span> <button class="btn small primary" id="gotoSettings">前往设置</button>`;
-    const g=$('#gotoSettings');
-    g.addEventListener('click',()=>{switchTab('settings');hint('setHint','填写并点「保存」后，回到「分析报告」页点「开始分析」',true);markMissing()});
-    return;
-  }
   const keyOnly=$('#keyOnly').checked;
   let scope=papers.filter(p=>!keyOnly||p.key);
   if(!papers.length){toast('文献库为空：请先导入文献或加载示例库','err');return}
@@ -589,14 +524,14 @@ function finishAnalysis(scope,ctx,res,offline){
     return;
   }
   showReport(report,`研究缺口分析报告（#${reports.length+1}：${scope.length} 篇 · ${report.summary}）`);
-  toast('分析完成：本次约 ¥2.3（60k tokens，试用估算）');
+  toast('分析完成（演示模式：本地模拟，无云端调用、无费用）');
   reports.unshift({id:reports.length+1,time:new Date().toLocaleTimeString('zh-CN'),title:`报告 #${reports.length+1}`,count:scope.length,md:report.md,html:report.html});
 }
 $('#simTimeout').addEventListener('click',()=>{
   if(!analyzing)return;
   timers.forEach(clearTimeout);analyzing=false;$('#analyzeBtn').disabled=false;
   $('#stageList').querySelectorAll('.stage.run').forEach(s=>{s.classList.remove('run');s.classList.add('err');s.querySelector('.ic').textContent='✕'});
-  $('#stageHint').innerHTML='AI 服务响应超时（240 秒）：请稍后重试。若频繁出现，可在「设置」页切换更快的模型。 <button class="btn small" id="retryBtn">重试</button>';
+  $('#stageHint').innerHTML='AI 服务响应超时（240 秒，演示）：请稍后重试。 <button class="btn small" id="retryBtn">重试</button>';
   $('#retryBtn').addEventListener('click',()=>{$('#analyzeProgress').classList.add('hidden');startAnalysis()});
 });
 $('#simOffline').addEventListener('click',()=>{
@@ -768,7 +703,7 @@ $('#guidePrev').addEventListener('click',()=>{if(guideStep>0){guideStep--;render
 $('#guideSkip').addEventListener('click',()=>{$('#guide').classList.add('hidden');localStorage.setItem('litgapGuideDone','1')});
 
 /* ================= 初始化 ================= */
-renderAll();fillSettings();
+renderAll();
 if(!localStorage.getItem('litgapGuideDone')){$('#guide').classList.remove('hidden');renderGuide()}
 </script>
 </body>
